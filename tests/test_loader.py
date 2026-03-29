@@ -29,7 +29,7 @@ class TestDescobertaDeArquivos:
         arquivos = load_workflows(tmp_path)
         assert arquivos == []
 
-    def test_ignora_arquivos_que_nao_sao_yml(self, repo_sem_workflows):
+    def test_ignora_arquivos_que_nao_sao_yml_ou_yaml(self, repo_sem_workflows):
         pasta_wf = repo_sem_workflows / ".github" / "workflows"
         (pasta_wf / "notas.txt").write_text("não é workflow")
         (pasta_wf / "README.md").write_text("# docs")
@@ -37,6 +37,22 @@ class TestDescobertaDeArquivos:
         arquivos = load_workflows(repo_sem_workflows)
         assert len(arquivos) == 1
         assert arquivos[0].path.suffix == ".yml"
+
+    def test_carrega_arquivo_com_extensao_yaml(self, repo_sem_workflows):
+        pasta_wf = repo_sem_workflows / ".github" / "workflows"
+        (pasta_wf / "ci.yaml").write_text(WORKFLOW_MINIMAL)
+        arquivos = load_workflows(repo_sem_workflows)
+        assert len(arquivos) == 1
+        assert arquivos[0].path.suffix == ".yaml"
+
+    def test_carrega_yml_e_yaml_juntos(self, repo_sem_workflows):
+        pasta_wf = repo_sem_workflows / ".github" / "workflows"
+        (pasta_wf / "ci.yml").write_text(WORKFLOW_LIMPO)
+        (pasta_wf / "deploy.yaml").write_text(WORKFLOW_MINIMAL)
+        arquivos = load_workflows(repo_sem_workflows)
+        assert len(arquivos) == 2
+        extensoes = {f.path.suffix for f in arquivos}
+        assert extensoes == {".yml", ".yaml"}
 
     def test_caminho_inexistente_levanta_excecao(self, tmp_path):
         caminho_invalido = tmp_path / "nao_existe"

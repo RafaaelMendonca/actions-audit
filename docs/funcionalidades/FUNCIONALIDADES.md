@@ -26,7 +26,7 @@ Explica em detalhe um achado específico retornado pela análise.
 
 Responsável por localizar e carregar os arquivos de workflow sem realizar qualquer análise.
 
-- Encontra todos os arquivos em `.github/workflows/*.yml`
+- Encontra todos os arquivos em `.github/workflows/*.yml` e `.github/workflows/*.yaml`
 - Suporta repositórios com múltiplos workflows simultaneamente
 - Normaliza caminhos de arquivo entre sistemas operacionais
 - Prepara o conteúdo YAML bruto para processamento downstream
