@@ -25,7 +25,7 @@ def _is_local_action(uses: str) -> bool:
 
 class UnpinnedActionRule:
     id = "AA003"
-    severity = Severity.MEDIUM
+    severity = Severity.HIGH
 
     def evaluate(self, ir: WorkflowIR) -> list[Finding]:
         findings: list[Finding] = []
