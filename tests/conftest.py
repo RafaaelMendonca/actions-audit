@@ -387,7 +387,8 @@ jobs:
   greet:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "PR title: ${{ github.event.pull_request.title }}"
+      - run: |
+          echo "PR title: ${{ github.event.pull_request.title }}"
 """
 
 WORKFLOW_INTERPOLACAO_CORPO_PR = """\
@@ -446,8 +447,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Commit: ${{ github.sha }}"
-      - run: echo "Ref: ${{ github.ref }}"
+      - run: |
+          echo "Commit: ${{ github.sha }}"
+      - run: |
+          echo "Ref: ${{ github.ref }}"
 """
 
 
