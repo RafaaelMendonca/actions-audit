@@ -42,9 +42,9 @@ def score_findings(findings: list[Finding], source_file: str = "") -> ScoringRes
 
 
 def _deduplicate(findings: list[Finding]) -> list[Finding]:
-    best: dict[tuple[str, str], Finding] = {}
+    best: dict[tuple[str, str, str], Finding] = {}
     for f in findings:
-        key = (f.rule_id, f.file_path)
+        key = (f.rule_id, f.file_path, f.message)
         if key not in best or _SEVERITY_ORDER.index(f.severity) > _SEVERITY_ORDER.index(best[key].severity):
             best[key] = f
     return list(best.values())
