@@ -53,23 +53,27 @@ futuras alterações.
 
 ---
 
-## DT-003 — Deduplicação por severidade máxima no Scoring
+## DT-003 — Deduplicação por `(rule_id, file_path, message)` com severidade máxima
 
-**Data:** 2026-03-29
+**Data:** 2026-03-29 (revisado 2026-03-29)
 **Módulo:** `actions_audit/scoring`
 
 ### Contexto
-A deduplicação elimina findings com o mesmo `(rule_id, file_path)`. A implementação
-inicial mantinha o primeiro finding encontrado, mas um teste exigia que, entre
-duplicatas, prevalecesse o de maior severidade.
+A deduplicação original usava `(rule_id, file_path)` como chave. Isso colapsava
+findings distintos da mesma regra no mesmo arquivo — por exemplo, AA003 disparando
+para `actions/checkout@v4`, `azure/login@v2` e `azure/webapps-deploy@v3` resultava
+em apenas um finding visível, descartando os demais silenciosamente.
 
 ### Decisão
-A deduplicação usa um dict `{(rule_id, file_path): Finding}` e substitui a entrada
-se o finding corrente tiver severidade maior que o armazenado.
+A chave de deduplicação passou a ser `(rule_id, file_path, message)`. Findings com
+mensagens distintas (i.e., problemas diferentes) são preservados individualmente.
+Entre duplicatas exatas (mesma mensagem), prevalece o de maior severidade.
 
 ### Impacto
-- Garante que o finding mais grave de uma mesma regra/arquivo sempre aparece no resultado.
-- O score final reflete o pior caso, não o primeiro caso encontrado.
+- Regras que geram um finding por ocorrência (ex: AA003 por action) exibem todos os
+  findings corretamente em vez de apenas o primeiro.
+- A semântica original de "mesmo problema detectado duas vezes" ainda é deduplicada.
+- O score final reflete todos os problemas únicos encontrados no arquivo.
 
 ---
 
