@@ -5,7 +5,7 @@ from pathlib import Path
 
 import typer
 
-from actions_audit.analysis import analyze_repo
+from actions_audit.analysis import AnalysisResult, analyze_repo
 from actions_audit.models import Severity
 from actions_audit.reporting import CLIReporter
 
@@ -68,15 +68,19 @@ def scan(
         typer.echo(f"Erro: caminho não encontrado: {repo_path}", err=True)
         raise typer.Exit(code=2)
 
-    results = analyze_repo(repo_path)
+    analysis = analyze_repo(repo_path)
     reporter = CLIReporter()
-    all_findings = [f for r in results for f in r.findings]
 
-    if not results or not all_findings:
+    for warning in analysis.warnings:
+        typer.echo(f"[INFO] {warning}", err=False)
+
+    all_findings = [f for r in analysis.scoring_results for f in r.findings]
+
+    if not analysis.scoring_results or not all_findings:
         typer.echo("✓ Nenhum problema encontrado (0 findings)")
         raise typer.Exit(code=0)
 
-    for result in results:
+    for result in analysis.scoring_results:
         if result.findings:
             typer.echo(reporter.render(result), nl=False)
 

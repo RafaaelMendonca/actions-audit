@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from actions_audit.ir import build_ir
@@ -22,13 +23,19 @@ _RULES = [
 ]
 
 
-def analyze_repo(repo_path: Path) -> list[ScoringResult]:
-    workflow_files = load_workflows(repo_path)
-    results: list[ScoringResult] = []
-    for wf_file in workflow_files:
+@dataclass
+class AnalysisResult:
+    scoring_results: list[ScoringResult]
+    warnings: list[str] = field(default_factory=list)
+
+
+def analyze_repo(repo_path: Path) -> AnalysisResult:
+    load_result = load_workflows(repo_path)
+    scoring_results: list[ScoringResult] = []
+    for wf_file in load_result.files:
         findings = _analyze_file(wf_file.content, str(wf_file.path))
-        results.append(score_findings(findings, source_file=str(wf_file.path)))
-    return results
+        scoring_results.append(score_findings(findings, source_file=str(wf_file.path)))
+    return AnalysisResult(scoring_results=scoring_results, warnings=load_result.warnings)
 
 
 def _analyze_file(content: str, source_file: str) -> list[Finding]:
