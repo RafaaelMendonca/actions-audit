@@ -41,7 +41,12 @@ uv run ruff format .
 # Verificação de tipos
 uv run mypy actions_audit/
 
-# Executar a CLI
+# Executar a CLI (via wrapper script na raiz do projeto)
+audit run            # ativa o ambiente em um subshell
+audit scan <repo-path>
+audit explain <rule-id>
+
+# Ou diretamente sem ativar (útil em scripts/CI)
 uv run audit scan <repo-path>
 ```
 
@@ -85,6 +90,8 @@ O núcleo é um **pipeline determinístico em múltiplos estágios** — cada es
 **Reporters não contêm lógica de análise.** Formatação e saída são estritamente separadas da detecção e pontuação.
 
 ## Estrutura de Módulos
+
+O script `audit` na raiz do projeto é um wrapper bash que chama `uv run audit` por baixo dos panos. O subcomando `run` abre um subshell com o virtualenv ativo para que os demais comandos funcionem sem prefixo.
 
 ```
 actions_audit/

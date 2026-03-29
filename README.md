@@ -65,34 +65,67 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 ```bash
 # 1. Clonar o repositório
-git clone <url-do-repositorio>
-cd ActionAudit
+git clone https://github.com/RafaaelMendonca/actions-audit.git
+cd actions-audit
 
 # 2. Instalar dependências
 uv sync
 
-# 3. Verificar instalação
-uv run audit --help
+# 3. Tornar o executável disponível
+chmod +x audit
 ```
+
+Para usar `audit` sem o `./` em qualquer diretório, adicione ao seu PATH:
+
+```bash
+export PATH="$PATH:/caminho/para/actions-audit"
+```
+
+Adicione ao `~/.bashrc` ou `~/.zshrc` para tornar permanente:
+
+```bash
+echo 'export PATH="$PATH:/caminho/para/actions-audit"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### 4. Verificar a instalação
+
+```bash
+audit --help
+```
+
+Se aparecer uma lista de comandos, a instalação foi bem-sucedida.
 
 ---
 
 ## Uso
 
+### Ativar o ambiente
+
+```bash
+audit run
+```
+
+Abre uma sessão com o ambiente ativado. Dentro dela, todos os comandos funcionam diretamente:
+
+```
+ActionAudit ativado. Use: audit scan <caminho> | audit explain <código> | exit
+```
+
 ### Analisar um repositório
 
 ```bash
-uv run audit scan <caminho-do-repositório>
+audit scan <caminho-do-repositório>
 ```
 
 O caminho deve ser sempre o **root do repositório** (onde fica a pasta `.github/`), nunca uma subpasta:
 
 ```bash
 # Correto
-uv run audit scan ./meu-projeto
+audit scan ./meu-projeto
 
 # Incorreto — não encontrará os workflows
-uv run audit scan ./meu-projeto/.github
+audit scan ./meu-projeto/.github
 ```
 
 **Exemplo de saída com problemas encontrados:**
@@ -117,13 +150,13 @@ uv run audit scan ./meu-projeto/.github
 ### Entender um problema específico
 
 ```bash
-uv run audit explain <código>
+audit explain <código>
 ```
 
 ```bash
-uv run audit explain AA001
-uv run audit explain AA003
-uv run audit explain AA005
+audit explain AA001
+audit explain AA003
+audit explain AA005
 ```
 
 **Exemplo de saída:**
@@ -143,13 +176,13 @@ do commit (ex: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683).
 
 ```bash
 # Saída padrão (legível no terminal)
-uv run audit scan ./meu-projeto
+audit scan ./meu-projeto
 
 # Saída em JSON (para integração com outras ferramentas)
-uv run audit scan ./meu-projeto --format json
+audit scan ./meu-projeto --format json
 
 # Saída em JSON para arquivo
-uv run audit scan ./meu-projeto --format json > resultado.json
+audit scan ./meu-projeto --format json > resultado.json
 ```
 
 ### Códigos de saída
@@ -169,7 +202,7 @@ Adicione o ActionAudit como portão automático de segurança no seu próprio wo
 ```yaml
 - name: Auditoria de segurança dos workflows
   run: |
-    uv run audit scan .
+    audit scan .
 ```
 
 Se algum problema HIGH ou CRITICAL for encontrado, o passo falhará e o pipeline será interrompido automaticamente (código de saída `1`).
@@ -182,7 +215,7 @@ Se você precisar ignorar temporariamente a auditoria em um passo específico, u
 - name: Auditoria de segurança dos workflows
   if: ${{ vars.SKIP_SECURITY_AUDIT != 'true' }}
   run: |
-    uv run audit scan .
+    audit scan .
 ```
 
 Para desativar completamente em um ambiente específico, defina a variável `SKIP_SECURITY_AUDIT=true` nas configurações do repositório ou ambiente no GitHub.
@@ -197,16 +230,22 @@ Para desativar completamente em um ambiente específico, defina a variável `SKI
 1. Clone o repositório alvo
        git clone <url> ./projeto-alvo
 
-2. Rode o scan
-       uv run audit scan ./projeto-alvo
+2. Ative o ambiente
+       audit run
 
-3. Para cada problema encontrado, entenda o que é
-       uv run audit explain AA001
+3. Rode o scan
+       audit scan ./projeto-alvo
 
-4. Corrija os workflows conforme a orientação de mitigação
+4. Para cada problema encontrado, entenda o que é
+       audit explain AA001
 
-5. Rode o scan novamente para confirmar a resolução
-       uv run audit scan ./projeto-alvo
+5. Corrija os workflows conforme a orientação de mitigação
+
+6. Rode o scan novamente para confirmar a resolução
+       audit scan ./projeto-alvo
+
+7. Saia da sessão
+       exit
 ```
 
 ---
@@ -252,7 +291,7 @@ Problemas **HIGH** ou **CRITICAL** fazem o `audit scan` retornar código de saí
 
 ### MVP (atual) ✅
 
-- CLI `audit scan` e `audit explain`
+- CLI `audit run`, `audit scan` e `audit explain`
 - Loader, Parser, Intermediate Representation (IR)
 - Trust Model (anotação de níveis de confiança)
 - Regras AA001–AA005
