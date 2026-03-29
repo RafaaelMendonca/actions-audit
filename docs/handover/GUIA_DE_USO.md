@@ -223,6 +223,7 @@ Se algum problema HIGH ou CRITICAL for encontrado, o passo falhará e o pipeline
 ## Limitações importantes
 
 - O ActionAudit analisa **apenas arquivos `.github/workflows/*.yml` e `.github/workflows/*.yaml`**
+- O caminho informado ao `audit scan` deve ser sempre o **root do repositório** (ex: `./meu-projeto`), nunca uma subpasta como `./meu-projeto/.github`. Passar uma subpasta resultará em "0 findings" sem erro, pois a ferramenta não encontrará os workflows.
 - A análise é **offline e estática** — não executa os workflows, não acessa o GitHub, não verifica segredos reais
 - Não detecta vulnerabilidades em código de aplicação (JavaScript, Python, etc.) — apenas configurações incorretas nos workflows do GitHub Actions
 - O repositório a ser analisado deve estar **clonado localmente** antes da análise
