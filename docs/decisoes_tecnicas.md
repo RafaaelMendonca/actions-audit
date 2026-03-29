@@ -50,3 +50,43 @@ futuras alterações.
   extensões.
 - Dois testes adicionados: `test_carrega_arquivo_com_extensao_yaml` e
   `test_carrega_yml_e_yaml_juntos`.
+
+---
+
+## DT-003 — Deduplicação por severidade máxima no Scoring
+
+**Data:** 2026-03-29
+**Módulo:** `actions_audit/scoring`
+
+### Contexto
+A deduplicação elimina findings com o mesmo `(rule_id, file_path)`. A implementação
+inicial mantinha o primeiro finding encontrado, mas um teste exigia que, entre
+duplicatas, prevalecesse o de maior severidade.
+
+### Decisão
+A deduplicação usa um dict `{(rule_id, file_path): Finding}` e substitui a entrada
+se o finding corrente tiver severidade maior que o armazenado.
+
+### Impacto
+- Garante que o finding mais grave de uma mesma regra/arquivo sempre aparece no resultado.
+- O score final reflete o pior caso, não o primeiro caso encontrado.
+
+---
+
+## DT-004 — Exit code baseado em severidade na CLI
+
+**Data:** 2026-03-29
+**Módulo:** `actions_audit/cli`
+
+### Contexto
+A spec definia que a CLI retorna código de saída não-zero em caso de "riscos críticos",
+sem especificar o limiar exato. Diferentes thresholds afetam integração em pipelines CI.
+
+### Decisão
+Exit code `1` é retornado quando há pelo menos um finding com severidade `HIGH` ou
+`CRITICAL`. Findings `MEDIUM`, `LOW` e `INFO` retornam exit code `0`.
+
+### Impacto
+- Pipelines CI que usam `audit scan` como gate bloqueiam em HIGH e CRITICAL.
+- Findings de menor severidade são reportados na saída mas não falham o pipeline.
+- O limiar pode ser tornando configurável via flag futura sem quebrar o contrato atual.

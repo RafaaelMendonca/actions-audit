@@ -172,8 +172,8 @@ Os workflows de fixture ficam em `tests/conftest.py` como constantes de string n
 - Camada 1 ✅ — `models`, `loader`, `parser`
 - Camada 2 ✅ — `ir`, `trust`
 - Camada 3 ✅ — `rules` (AA001–AA005)
-- Camada 4 🔲 — `scoring`, `reporting`
-- Camada 5 🔲 — `cli`
+- Camada 4 ✅ — `scoring`, `reporting`
+- Camada 5 ✅ — `analysis`, `cli`
 
 ## Referência de Documentação
 
@@ -181,4 +181,4 @@ Os workflows de fixture ficam em `tests/conftest.py` como constantes de string n
 - `docs/decisoes_tecnicas.md` — decisões técnicas que divergem da spec original (DT-001, DT-002)
 - `docs/git_hub_actions_auditor_backend_architecture.md` — arquitetura detalhada do pipeline
 - `docs/Git Hub Actions Auditor - Backend Ferramentas.md` — justificativa de cada ferramenta da stack
-- `projeto.txt` — especificação do domínio, problema e stakeholders (em português)
+- `docs/projeto.txt` — especificação do domínio, problema e stakeholders (em português)

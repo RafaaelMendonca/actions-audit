@@ -7,16 +7,16 @@ Mapeamento completo de todas as funcionalidades descritas nos documentos de espe
 ## 1. Interface de Linha de Comando (CLI)
 
 ### 1.1 `audit scan <repo-path>`
-- [ ] Analisa todos os workflows de um repositório local e retorna um relatório de riscos.
-- [ ] Recebe o caminho de um repositório já clonado
-- [ ] Executa o pipeline completo de análise
-- [ ] Exibe resultado legível por humanos no terminal
+- [x] Analisa todos os workflows de um repositório local e retorna um relatório de riscos.
+- [x] Recebe o caminho de um repositório já clonado
+- [x] Executa o pipeline completo de análise
+- [x] Exibe resultado legível por humanos no terminal
 
 ### 1.2 `audit explain <finding-id>`
-- [ ] Explica em detalhe um achado específico retornado pela análise.
-- [ ] Descreve o motivo técnico da detecção
-- [ ] Sugere ajustes de configuração para mitigação
-- [ ] Serve como ferramenta educacional para desenvolvedores sem background em segurança
+- [x] Explica em detalhe um achado específico retornado pela análise.
+- [x] Descreve o motivo técnico da detecção
+- [x] Sugere ajustes de configuração para mitigação
+- [x] Serve como ferramenta educacional para desenvolvedores sem background em segurança
 
 ---
 
@@ -122,19 +122,19 @@ O IR modela as seguintes informações:
 
 ## 8. Risk Scoring — Pontuação de Risco
 
-- [ ] **Deduplicação**: elimina achados redundantes do mesmo problema detectado por múltiplas regras
-- [ ] **Cálculo de severidade final**: considera contexto e combinação de fatores para determinar severidade real
-- [ ] **Score global do repositório**: produz uma pontuação consolidada de risco para o repositório como um todo
+- [x] **Deduplicação**: elimina achados redundantes do mesmo problema detectado por múltiplas regras
+- [x] **Cálculo de severidade final**: considera contexto e combinação de fatores para determinar severidade real
+- [x] **Score global do repositório**: produz uma pontuação consolidada de risco para o repositório como um todo
 
 ---
 
 ## 9. Reporting — Geração de Relatórios
 
 ### 9.1 Saída CLI (human-readable)
-- [ ] Relatório legível no terminal, adequado para uso local e revisão manual por engenheiros.
+- [x] Relatório legível no terminal, adequado para uso local e revisão manual por engenheiros.
 
 ### 9.2 Saída JSON
-- [ ] Relatório estruturado em JSON, adequado para integração com outras ferramentas, dashboards e automações.
+- [x] Relatório estruturado em JSON, adequado para integração com outras ferramentas, dashboards e automações.
 
 ### 9.3 Saída SARIF (Fase Futura)
 - [ ] Formato padronizado para integração com o GitHub Security (aba Security do repositório)
@@ -187,8 +187,8 @@ O IR modela as seguintes informações:
 
 | Funcionalidade | MVP | Fase Futura | Status |
 |---|:---:|:---:|:---:|
-| CLI `audit scan` | X | | 🔲 |
-| CLI `audit explain` | X | | 🔲 |
+| CLI `audit scan` | X | | ✅ |
+| CLI `audit explain` | X | | ✅ |
 | Loader de workflows | X | | ✅ |
 | Parser YAML | X | | ✅ |
 | Intermediate Representation | X | | ✅ |
@@ -198,9 +198,9 @@ O IR modela as seguintes informações:
 | Regras: UnpinnedAction | X | | ✅ |
 | Regras: CurlPipeBash | X | | ✅ |
 | Regras: UnsafeInterpolation | X | | ✅ |
-| Saída CLI | X | | 🔲 |
-| Saída JSON | X | | 🔲 |
-| Risk Scoring | X | | 🔲 |
+| Saída CLI | X | | ✅ |
+| Saída JSON | X | | ✅ |
+| Risk Scoring | X | | ✅ |
 | Taint Analysis / Data Flow | | X | 🔲 |
 | Saída SARIF | | X | 🔲 |
 | Persistência SQLite | | X | 🔲 |
