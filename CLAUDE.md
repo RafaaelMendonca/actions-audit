@@ -1,0 +1,160 @@
+# CLAUDE.md
+
+Este arquivo fornece orientações ao Claude Code (claude.ai/code) ao trabalhar com o código neste repositório.
+
+## Visão Geral do Projeto
+
+ActionAudit é uma ferramenta de análise estática determinística para segurança de CI/CD no GitHub Actions. Ela analisa arquivos `.github/workflows/*.yml` para detectar riscos de segurança baseados em configuração — não vulnerabilidades de aplicação ou CVEs. Pipelines de CI/CD executam com privilégios elevados; pequenas configurações incorretas em YAML podem habilitar RCE com acesso a secrets e credenciais de deploy.
+
+**O que NÃO é:** um scanner de vulnerabilidades web, ferramenta de CVE/antivírus ou analisador baseado em IA. A análise é totalmente determinística e offline.
+
+## Stack Tecnológica
+
+- **Linguagem:** Python 3.11+
+- **Gerenciador de pacotes:** `uv` (baseado em lockfile, reproduzível)
+- **Framework CLI:** Typer
+- **Modelagem de dados:** Pydantic v2
+- **Parsing YAML:** ruamel.yaml (preserva estrutura)
+- **HTTP (futuro):** FastAPI + Uvicorn + httpx
+- **Banco de dados (futuro):** SQLite → Postgres via SQLAlchemy + Alembic
+- **Logging:** structlog
+
+## Comandos de Desenvolvimento
+
+```bash
+# Instalar dependências
+uv sync
+
+# Rodar todos os testes
+uv run pytest
+
+# Rodar um teste específico
+uv run pytest tests/path/to/test_file.py::test_name
+
+# Rodar com cobertura
+uv run pytest --cov=actions_audit
+
+# Lint e formatação
+uv run ruff check .
+uv run ruff format .
+
+# Verificação de tipos
+uv run mypy actions_audit/
+
+# Executar a CLI
+uv run audit scan <repo-path>
+```
+
+## Arquitetura do Pipeline de Análise
+
+O núcleo é um **pipeline determinístico em múltiplos estágios** — cada estágio tem responsabilidade única e sem preocupações transversais:
+
+```
+.github/workflows/*.yml
+   → Loader       (descoberta de arquivos, bytes YAML brutos)
+   → Parser       (YAML → objetos Python tipados: Workflow, Job, Step)
+   → IR Builder   (objetos → Representação Intermediária)
+   → Trust Model  (anota nós do IR com níveis de confiança)
+   → Rules Engine (regras de segurança independentes geram Findings)
+   → Scoring      (agrega, deduplica, calcula severidade)
+   → Reporters    (saída CLI / JSON / SARIF)
+```
+
+### Decisões Arquiteturais Importantes
+
+**A Representação Intermediária (IR) é crítica.** O IR modela workflows como programas executáveis, não como texto. Isso permite perguntas semânticas como "Código não confiável pode executar em contexto privilegiado?" e evita que a base de código degrade para correspondência de padrões baseada em regex. Sempre invista no IR em vez de escrever regras que operam em strings YAML brutas.
+
+**Anotação do Trust Model.** Antes das regras executarem, todos os nós do IR são anotados com um nível de confiança:
+- `trusted` — `workflow_dispatch`, push interno
+- `semi-trusted` — `pull_request`
+- `risky` — `pull_request_target`
+- `untrusted` — título/corpo de PR, conteúdo de issues, inputs controlados pelo usuário
+
+**Regras são isoladas.** Cada detector de vulnerabilidade é uma regra independente. Novas detecções são adicionadas criando uma nova classe de regra, nunca modificando o pipeline central. Regras existentes: `PullRequestTargetMisuse`, `ExcessivePermissions`, `UnpinnedAction`, `CurlPipeBash`, `UnsafeInterpolation`.
+
+**O Parser é tolerante a erros.** Deve lidar com workflows parcialmente inválidos sem travar, normalizando campos opcionais e continuando a análise em entradas malformadas.
+
+**Reporters não contêm lógica de análise.** Formatação e saída são estritamente separadas da detecção e pontuação.
+
+## Estrutura de Módulos
+
+```
+actions_audit/
+├── models.py    # Tipos compartilhados: Finding, Severity, TrustLevel, WorkflowFile
+├── loader/      # Descoberta e carregamento de arquivos de workflow
+├── parser/      # YAML → objetos tipados (Workflow, Job, ActionStep, RunStep)
+├── ir/          # Representação intermediária (WorkflowIR, JobNode, StepNode, TriggerNode)
+├── trust/       # Anotação de níveis de confiança (annotate_trust)
+├── rules/
+│   ├── triggers.py     # AA001 — PullRequestTargetMisuse
+│   ├── permissions.py  # AA002 — ExcessivePermissions
+│   ├── actions.py      # AA003 — UnpinnedAction
+│   └── shell.py        # AA004 — CurlPipeBash, AA005 — UnsafeInterpolation
+├── analysis/    # Orquestração do pipeline completo
+├── scoring/     # Agregação de findings e severidade (score_findings → ScoringResult)
+├── reporting/   # CLIReporter, JSONReporter, SARIFReporter
+└── cli/         # Ponto de entrada Typer: `audit scan` e `audit explain`
+```
+
+## API dos Módulos
+
+Contratos definidos pelos testes — a implementação deve respeitar estas assinaturas:
+
+```python
+# Loader
+load_workflows(repo_path: Path) -> list[WorkflowFile]
+
+# Parser
+parse_workflow(content: str) -> Workflow
+
+# IR
+build_ir(workflow: Workflow, source_file: str = "") -> WorkflowIR
+
+# Trust
+annotate_trust(ir: WorkflowIR) -> WorkflowIR
+
+# Regras
+rule.evaluate(ir: WorkflowIR) -> list[Finding]
+
+# Scoring
+score_findings(findings: list[Finding], source_file: str = "") -> ScoringResult
+
+# Reporting
+reporter.render(result: ScoringResult) -> str
+```
+
+## Testes (TDD)
+
+O projeto segue TDD estrito — **todos os testes foram escritos antes de qualquer implementação**. Os testes definem o contrato de cada módulo.
+
+```
+tests/
+├── conftest.py               # Fixtures pytest + 30+ constantes de YAML (vulnerável/seguro)
+├── test_loader.py            # 11 testes — descoberta de arquivos
+├── test_parser.py            # 20 testes — parsing YAML
+├── test_ir.py                # 19 testes — construção do IR
+├── test_trust.py             # 15 testes — anotação de confiança
+├── test_scoring.py           # 14 testes — agregação e deduplicação
+├── test_reporting.py         # 17 testes — saídas CLI, JSON e SARIF
+├── test_cli.py               # 19 testes — comandos scan e explain
+└── rules/
+    ├── test_pull_request_target_misuse.py   # 13 testes — AA001
+    ├── test_excessive_permissions.py        # 12 testes — AA002
+    ├── test_unpinned_action.py              # 14 testes — AA003
+    ├── test_curl_pipe_bash.py               # 14 testes — AA004
+    └── test_unsafe_interpolation.py         # 15 testes — AA005
+```
+
+Cada arquivo de regra contém três classes de teste:
+- `TestDeteccaoDeVulnerabilidade` — workflows vulneráveis devem gerar findings
+- `TestAusenciaDeVulnerabilidade` — workflows seguros **não** devem gerar falsos positivos
+- `TestQualidadeDoFinding` — valida `rule_id`, `severity`, `message` e `file_path`
+
+Os workflows de fixture ficam em `tests/conftest.py` como constantes de string nomeadas (ex: `WORKFLOW_PRT_VULNERAVEL`, `WORKFLOW_CURL_PIPE_BASH`, `WORKFLOW_INTERPOLACAO_SEGURA_COM_ENV`).
+
+## Referência de Documentação
+
+- `docs/funcionalidades/FUNCIONALIDADES.md` — mapeamento completo de todas as funcionalidades com tabela MVP vs. fase futura
+- `docs/git_hub_actions_auditor_backend_architecture.md` — arquitetura detalhada do pipeline
+- `docs/Git Hub Actions Auditor - Backend Ferramentas.md` — justificativa de cada ferramenta da stack
+- `projeto.txt` — especificação do domínio, problema e stakeholders (em português)
