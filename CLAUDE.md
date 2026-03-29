@@ -168,6 +168,8 @@ Os workflows de fixture ficam em `tests/conftest.py` como constantes de string n
 
 **Extensões `.yml` e `.yaml`** (DT-002): O loader suporta ambas, centralizado em `_WORKFLOW_EXTENSIONS = frozenset({".yml", ".yaml"})`.
 
+**Chave de deduplicação no Scoring** (DT-003): A chave é `(rule_id, file_path, message)`. Isso preserva findings distintos da mesma regra no mesmo arquivo (ex: AA003 disparando para cada action não fixada). Apenas entradas com mensagem idêntica são colapsadas, mantendo a de maior severidade.
+
 **Status de implementação por camada:**
 - Camada 1 ✅ — `models`, `loader`, `parser`
 - Camada 2 ✅ — `ir`, `trust`
@@ -178,7 +180,8 @@ Os workflows de fixture ficam em `tests/conftest.py` como constantes de string n
 ## Referência de Documentação
 
 - `docs/funcionalidades/FUNCIONALIDADES.md` — mapeamento completo de todas as funcionalidades com tabela MVP vs. fase futura
-- `docs/decisoes_tecnicas.md` — decisões técnicas que divergem da spec original (DT-001, DT-002)
+- `docs/decisoes_tecnicas.md` — decisões técnicas que divergem da spec original (DT-001 a DT-004)
+- `docs/handover/GUIA_DE_USO.md` — guia de uso em linguagem simples para não-técnicos
 - `docs/git_hub_actions_auditor_backend_architecture.md` — arquitetura detalhada do pipeline
 - `docs/Git Hub Actions Auditor - Backend Ferramentas.md` — justificativa de cada ferramenta da stack
 - `docs/projeto.txt` — especificação do domínio, problema e stakeholders (em português)
