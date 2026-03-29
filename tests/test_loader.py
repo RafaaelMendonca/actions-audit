@@ -60,6 +60,32 @@ class TestDescobertaDeArquivos:
             load_workflows(caminho_invalido)
 
 
+class TestProtecaoOperacional:
+    def test_ignora_symlinks(self, repo_sem_workflows):
+        pasta_wf = repo_sem_workflows / ".github" / "workflows"
+        alvo = repo_sem_workflows / "real.yml"
+        alvo.write_text(WORKFLOW_MINIMAL)
+        (pasta_wf / "link.yml").symlink_to(alvo)
+        arquivos = load_workflows(repo_sem_workflows)
+        assert len(arquivos) == 0
+
+    def test_ignora_arquivo_acima_do_limite_de_tamanho(self, repo_sem_workflows):
+        from actions_audit.loader import _MAX_FILE_SIZE_BYTES
+        pasta_wf = repo_sem_workflows / ".github" / "workflows"
+        arquivo_grande = pasta_wf / "ci.yml"
+        arquivo_grande.write_bytes(b"x" * (_MAX_FILE_SIZE_BYTES + 1))
+        arquivos = load_workflows(repo_sem_workflows)
+        assert len(arquivos) == 0
+
+    def test_processa_no_maximo_100_arquivos(self, repo_sem_workflows):
+        from actions_audit.loader import _MAX_FILE_COUNT
+        pasta_wf = repo_sem_workflows / ".github" / "workflows"
+        for i in range(_MAX_FILE_COUNT + 10):
+            (pasta_wf / f"wf_{i:04d}.yml").write_text(WORKFLOW_MINIMAL)
+        arquivos = load_workflows(repo_sem_workflows)
+        assert len(arquivos) == _MAX_FILE_COUNT
+
+
 class TestRetornoDeWorkflowFile:
     def test_retorna_lista_de_objetos_workflow_file(self, repo_com_workflow_unico):
         arquivos = load_workflows(repo_com_workflow_unico)
