@@ -70,7 +70,15 @@ O núcleo é um **pipeline determinístico em múltiplos estágios** — cada es
 - `risky` — `pull_request_target`
 - `untrusted` — título/corpo de PR, conteúdo de issues, inputs controlados pelo usuário
 
-**Regras são isoladas.** Cada detector de vulnerabilidade é uma regra independente. Novas detecções são adicionadas criando uma nova classe de regra, nunca modificando o pipeline central. Regras existentes: `PullRequestTargetMisuse`, `ExcessivePermissions`, `UnpinnedAction`, `CurlPipeBash`, `UnsafeInterpolation`.
+**Regras são isoladas.** Cada detector de vulnerabilidade é uma regra independente com interface `rule.evaluate(ir) -> list[Finding]`. Novas detecções são adicionadas criando uma nova classe de regra, nunca modificando o pipeline central.
+
+| ID    | Classe                       | Módulo              | Descrição                                             |
+|-------|------------------------------|---------------------|-------------------------------------------------------|
+| AA001 | `PullRequestTargetMisuseRule`| `rules/triggers.py` | `pull_request_target` + checkout de código do fork    |
+| AA002 | `ExcessivePermissionsRule`   | `rules/permissions.py` | Permissões `write` desnecessárias em workflow ou job |
+| AA003 | `UnpinnedActionRule`         | `rules/actions.py`  | Action referenciada por tag/branch mutável, não por SHA |
+| AA004 | `CurlPipeBashRule`           | `rules/shell.py`    | `curl/wget <url> \| bash/sh/python` sem verificação   |
+| AA005 | `UnsafeInterpolationRule`    | `rules/shell.py`    | Interpolação direta de dado não confiável em `run:`   |
 
 **O Parser é tolerante a erros.** Deve lidar com workflows parcialmente inválidos sem travar, normalizando campos opcionais e continuando a análise em entradas malformadas.
 
@@ -152,9 +160,25 @@ Cada arquivo de regra contém três classes de teste:
 
 Os workflows de fixture ficam em `tests/conftest.py` como constantes de string nomeadas (ex: `WORKFLOW_PRT_VULNERAVEL`, `WORKFLOW_CURL_PIPE_BASH`, `WORKFLOW_INTERPOLACAO_SEGURA_COM_ENV`).
 
+## Particularidades de Implementação
+
+**YAML e `${{ expression }}`:** O parser (`YAML(typ="safe")`) falha quando uma expressão `${{ ... }}` com `: ` aparece em scalar simples (ex: `echo "PR title: ${{ github.event.pull_request.title }}"`). A solução é usar block scalars (`run: |`) nos fixtures e no código de produção. Os fixtures em `conftest.py` já aplicam isso.
+
+**Normalização de `permissions: write-all`** (DT-001): A string `"write-all"` é normalizada para `{"all": "write"}` no parser. A regra AA002 verifica `permissions.get("all") == "write"`.
+
+**Extensões `.yml` e `.yaml`** (DT-002): O loader suporta ambas, centralizado em `_WORKFLOW_EXTENSIONS = frozenset({".yml", ".yaml"})`.
+
+**Status de implementação por camada:**
+- Camada 1 ✅ — `models`, `loader`, `parser`
+- Camada 2 ✅ — `ir`, `trust`
+- Camada 3 ✅ — `rules` (AA001–AA005)
+- Camada 4 🔲 — `scoring`, `reporting`
+- Camada 5 🔲 — `cli`
+
 ## Referência de Documentação
 
 - `docs/funcionalidades/FUNCIONALIDADES.md` — mapeamento completo de todas as funcionalidades com tabela MVP vs. fase futura
+- `docs/decisoes_tecnicas.md` — decisões técnicas que divergem da spec original (DT-001, DT-002)
 - `docs/git_hub_actions_auditor_backend_architecture.md` — arquitetura detalhada do pipeline
 - `docs/Git Hub Actions Auditor - Backend Ferramentas.md` — justificativa de cada ferramenta da stack
 - `projeto.txt` — especificação do domínio, problema e stakeholders (em português)
