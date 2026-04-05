@@ -10,7 +10,6 @@ from actions_audit.parser import (
     Workflow,
     parse_workflow,
 )
-
 from tests.conftest import (
     WORKFLOW_INTERPOLACAO_SEGURA_COM_ENV,
     WORKFLOW_LIMPO,

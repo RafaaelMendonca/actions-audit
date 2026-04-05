@@ -4,6 +4,7 @@ Testes para o Reporting Layer — formatação dos resultados em diferentes saí
 Funcionalidade coberta: seção 9 do FUNCIONALIDADES.md
 """
 import json
+
 import pytest
 
 from actions_audit.models import Finding, Severity

@@ -141,3 +141,85 @@ class CachePoisoningRule:
                     )]
 
         return []
+
+
+# ---------------------------------------------------------------------------
+# AA011 — HardcodedContainerCredentials
+# ---------------------------------------------------------------------------
+
+import re as _re
+
+_SECRET_EXPR_RE = _re.compile(r"^\s*\$\{\{.+\}\}\s*$")
+
+
+def _is_hardcoded(value: str) -> bool:
+    return not _SECRET_EXPR_RE.match(value)
+
+
+class HardcodedContainerCredentialsRule:
+    id = "AA011"
+    severity = Severity.MEDIUM
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        findings: list[Finding] = []
+
+        for job in ir.jobs:
+            # Credenciais de container
+            creds = job.container_credentials
+            if creds and any(_is_hardcoded(v) for v in creds.values()):
+                findings.append(Finding(
+                    rule_id=self.id,
+                    severity=self.severity,
+                    message=(
+                        "Credenciais de container hardcoded no YAML do workflow. "
+                        "Valores plaintext ficam expostos no repositório e em logs. "
+                        "Use ${{ secrets.NOME_DO_SECRET }} para todas as credenciais."
+                    ),
+                    file_path=ir.source_file,
+                ))
+
+            # Credenciais de services
+            for svc_creds in job.services_credentials:
+                if any(_is_hardcoded(v) for v in svc_creds.values()):
+                    findings.append(Finding(
+                        rule_id=self.id,
+                        severity=self.severity,
+                        message=(
+                            "Credenciais de serviço hardcoded no YAML do workflow. "
+                            "Valores plaintext ficam expostos no repositório e em logs. "
+                            "Use ${{ secrets.NOME_DO_SECRET }} para todas as credenciais."
+                        ),
+                        file_path=ir.source_file,
+                    ))
+
+        return findings
+
+
+# ---------------------------------------------------------------------------
+# AA014 — SecretsInherit
+# ---------------------------------------------------------------------------
+
+
+class SecretsInheritRule:
+    id = "AA014"
+    severity = Severity.MEDIUM
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        findings: list[Finding] = []
+
+        for job in ir.jobs:
+            if job.secrets_inherit:
+                findings.append(Finding(
+                    rule_id=self.id,
+                    severity=self.severity,
+                    message=(
+                        "secrets: inherit passa todos os secrets disponíveis ao workflow reutilizável. "
+                        "Isso viola o princípio do menor privilégio — o workflow chamado recebe "
+                        "secrets que pode não precisar. "
+                        "Mapeie explicitamente apenas os secrets necessários: "
+                        "secrets: { NOME: ${{ secrets.NOME }} }."
+                    ),
+                    file_path=ir.source_file,
+                ))
+
+        return findings

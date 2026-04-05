@@ -10,7 +10,6 @@ from actions_audit.models import Finding, Severity
 from actions_audit.parser import parse_workflow
 from actions_audit.rules.permissions import ExcessivePermissionsRule
 from actions_audit.trust import annotate_trust
-
 from tests.conftest import (
     WORKFLOW_MINIMAL,
     WORKFLOW_PERMISSOES_JOB_EXCESSIVAS,

@@ -11,7 +11,6 @@ from actions_audit.models import Finding, Severity
 from actions_audit.parser import parse_workflow
 from actions_audit.rules.actions import UnpinnedActionRule
 from actions_audit.trust import annotate_trust
-
 from tests.conftest import (
     WORKFLOW_ACTION_FIXADA_SHA,
     WORKFLOW_ACTION_LOCAL,

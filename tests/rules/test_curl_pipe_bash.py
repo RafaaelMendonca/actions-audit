@@ -11,7 +11,6 @@ from actions_audit.models import Finding, Severity
 from actions_audit.parser import parse_workflow
 from actions_audit.rules.shell import CurlPipeBashRule
 from actions_audit.trust import annotate_trust
-
 from tests.conftest import (
     WORKFLOW_CURL_PIPE_BASH,
     WORKFLOW_CURL_PIPE_PYTHON,

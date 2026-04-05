@@ -7,12 +7,11 @@ import pytest
 from typer.testing import CliRunner
 
 from actions_audit.cli import app
-
 from tests.conftest import (
     WORKFLOW_CURL_PIPE_BASH,
     WORKFLOW_LIMPO,
-    WORKFLOW_PRT_VULNERAVEL,
     WORKFLOW_PERMISSOES_WRITE_ALL,
+    WORKFLOW_PRT_VULNERAVEL,
 )
 
 runner = CliRunner()

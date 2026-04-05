@@ -1078,3 +1078,110 @@ jobs:
     steps:
       - run: make test
 """
+
+# ===========================================================================
+# AA011 — Credenciais hardcoded em container/services
+# ===========================================================================
+
+WORKFLOW_CONTAINER_COM_CREDENCIAIS_HARDCODED = """\
+name: Container com credenciais hardcoded
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: private.registry.example.com/myapp:latest
+      credentials:
+        username: myuser
+        password: myhardcodedpassword123
+    steps:
+      - run: echo "running in container"
+"""
+
+WORKFLOW_SERVICO_COM_CREDENCIAIS_HARDCODED = """\
+name: Servico com credenciais hardcoded
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:15
+        credentials:
+          username: dbuser
+          password: hardcoded_db_password
+    steps:
+      - run: pytest
+"""
+
+WORKFLOW_CONTAINER_COM_CREDENCIAIS_SECRET = """\
+name: Container com credenciais via secret
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: private.registry.example.com/myapp:latest
+      credentials:
+        username: ${{ secrets.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_PASSWORD }}
+    steps:
+      - run: echo "running in container"
+"""
+
+WORKFLOW_SEM_CONTAINER = """\
+name: Workflow sem container
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "no container"
+"""
+
+# ===========================================================================
+# AA014 — secrets: inherit em workflow reutilizavel
+# ===========================================================================
+
+WORKFLOW_SECRETS_INHERIT_EM_JOB_CALL = """\
+name: secrets inherit em job reusavel
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+"""
+
+WORKFLOW_SECRETS_EXPLÍCITOS_EM_JOB_CALL = """\
+name: secrets explícitos em job reusavel
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    secrets:
+      DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+"""
+
+WORKFLOW_SEM_JOB_REUSAVEL = """\
+name: Workflow sem job reusavel
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "nao e reusavel"
+"""

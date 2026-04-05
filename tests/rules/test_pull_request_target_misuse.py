@@ -10,7 +10,6 @@ from actions_audit.models import Finding, Severity
 from actions_audit.parser import parse_workflow
 from actions_audit.rules.triggers import PullRequestTargetMisuseRule
 from actions_audit.trust import annotate_trust
-
 from tests.conftest import (
     WORKFLOW_MINIMAL,
     WORKFLOW_PR_COMUM_SEGURO,

@@ -7,14 +7,13 @@ from actions_audit.ir import WorkflowIR, build_ir
 from actions_audit.models import TrustLevel
 from actions_audit.parser import parse_workflow
 from actions_audit.trust import annotate_trust
-
 from tests.conftest import (
-    WORKFLOW_MINIMAL,
-    WORKFLOW_PRT_VULNERAVEL,
-    WORKFLOW_PR_COMUM_SEGURO,
-    WORKFLOW_WORKFLOW_DISPATCH,
-    WORKFLOW_SCHEDULE,
     WORKFLOW_INTERPOLACAO_TITULO_PR,
+    WORKFLOW_MINIMAL,
+    WORKFLOW_PR_COMUM_SEGURO,
+    WORKFLOW_PRT_VULNERAVEL,
+    WORKFLOW_SCHEDULE,
+    WORKFLOW_WORKFLOW_DISPATCH,
 )
 
 _WORKFLOW_PUSH = """\

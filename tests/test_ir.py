@@ -5,14 +5,13 @@ Funcionalidade coberta: seção 4 do FUNCIONALIDADES.md
 """
 from actions_audit.ir import JobNode, StepNode, TriggerNode, WorkflowIR, build_ir
 from actions_audit.parser import parse_workflow
-
 from tests.conftest import (
+    WORKFLOW_INTERPOLACAO_SEGURA_COM_ENV,
     WORKFLOW_LIMPO,
     WORKFLOW_MINIMAL,
     WORKFLOW_MULTIPLOS_JOBS,
     WORKFLOW_PERMISSOES_MULTIPLAS_WRITE,
     WORKFLOW_PRT_VULNERAVEL,
-    WORKFLOW_INTERPOLACAO_SEGURA_COM_ENV,
 )
 
 

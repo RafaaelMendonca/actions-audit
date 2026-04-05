@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 from actions_audit.models import TrustLevel
 from actions_audit.parser import ActionStep, Job, RunStep, Workflow
 
-
 # ---------------------------------------------------------------------------
 # Tipos do IR
 # ---------------------------------------------------------------------------

@@ -11,7 +11,6 @@ from actions_audit.models import Finding, Severity
 from actions_audit.parser import parse_workflow
 from actions_audit.rules.shell import UnsafeInterpolationRule
 from actions_audit.trust import annotate_trust
-
 from tests.conftest import (
     WORKFLOW_INTERPOLACAO_CORPO_ISSUE,
     WORKFLOW_INTERPOLACAO_CORPO_PR,

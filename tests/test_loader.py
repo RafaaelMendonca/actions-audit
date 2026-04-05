@@ -3,12 +3,12 @@ Testes para o Loader — descoberta e carregamento de arquivos de workflow.
 
 Funcionalidade coberta: seção 2 do FUNCIONALIDADES.md
 """
-import pytest
 from pathlib import Path
+
+import pytest
 
 from actions_audit.loader import LoadResult, load_workflows
 from actions_audit.models import WorkflowFile
-
 from tests.conftest import WORKFLOW_LIMPO, WORKFLOW_MINIMAL
 
 

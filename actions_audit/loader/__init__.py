@@ -5,7 +5,6 @@ from pathlib import Path
 
 from actions_audit.models import WorkflowFile
 
-
 _WORKFLOW_EXTENSIONS = frozenset({".yml", ".yaml"})
 _MAX_FILE_SIZE_BYTES = 1 * 1024 * 1024  # 1 MB
 _MAX_FILE_COUNT = 100

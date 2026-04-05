@@ -10,9 +10,14 @@ from actions_audit.parser import parse_workflow
 from actions_audit.rules.actions import (
     CachePoisoningRule,
     CheckoutPersistCredentialsRule,
+    HardcodedContainerCredentialsRule,
+    SecretsInheritRule,
     UnpinnedActionRule,
 )
-from actions_audit.rules.permissions import ExcessivePermissionsRule, MissingPermissionsDeclarationRule
+from actions_audit.rules.permissions import (
+    ExcessivePermissionsRule,
+    MissingPermissionsDeclarationRule,
+)
 from actions_audit.rules.runners import SelfHostedRunnerRule
 from actions_audit.rules.shell import (
     ActionsAllowUnsecureCommandsRule,
@@ -50,6 +55,8 @@ _RULES = [
     SpoofableActorConditionRule(),
     MissingPermissionsDeclarationRule(),
     SelfHostedRunnerRule(),
+    HardcodedContainerCredentialsRule(),
+    SecretsInheritRule(),
 ]
 
 
