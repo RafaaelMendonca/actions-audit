@@ -78,3 +78,94 @@ class UnsafeInterpolationRule:
                     ))
 
         return findings
+
+
+# ---------------------------------------------------------------------------
+# AA006 — GithubEnvInjection
+# ---------------------------------------------------------------------------
+
+# Detecta escrita em $GITHUB_ENV ou $GITHUB_PATH
+_GITHUB_ENV_WRITE_RE = re.compile(
+    r">>\s*\$\{?GITHUB_ENV\}?|>>\s*\"\$\{?GITHUB_ENV\}?\"",
+    re.IGNORECASE,
+)
+_GITHUB_PATH_WRITE_RE = re.compile(
+    r">>\s*\$\{?GITHUB_PATH\}?|>>\s*\"\$\{?GITHUB_PATH\}?\"",
+    re.IGNORECASE,
+)
+
+
+class GithubEnvInjectionRule:
+    id = "AA006"
+    severity = Severity.CRITICAL
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        findings: list[Finding] = []
+
+        for job in ir.jobs:
+            for step in job.steps:
+                if step.type != "run":
+                    continue
+                if step.trust_level != TrustLevel.UNTRUSTED:
+                    continue
+                content = step.content
+                if _GITHUB_ENV_WRITE_RE.search(content) or _GITHUB_PATH_WRITE_RE.search(content):
+                    findings.append(Finding(
+                        rule_id=self.id,
+                        severity=self.severity,
+                        message=(
+                            "Dado não confiável escrito em $GITHUB_ENV ou $GITHUB_PATH. "
+                            "Isso permite injeção de variáveis de ambiente em steps subsequentes. "
+                            "Nunca escreva dados não confiáveis nessas variáveis especiais."
+                        ),
+                        file_path=ir.source_file,
+                    ))
+
+        return findings
+
+
+# ---------------------------------------------------------------------------
+# AA007 — ActionsAllowUnsecureCommands
+# ---------------------------------------------------------------------------
+
+
+class ActionsAllowUnsecureCommandsRule:
+    id = "AA007"
+    severity = Severity.CRITICAL
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        findings: list[Finding] = []
+
+        if self._has_flag(ir.env):
+            findings.append(self._finding(ir.source_file))
+            return findings
+
+        for job in ir.jobs:
+            if self._has_flag(job.env):
+                findings.append(self._finding(ir.source_file))
+                continue
+            for step in job.steps:
+                if self._has_flag(step.env):
+                    findings.append(self._finding(ir.source_file))
+
+        return findings
+
+    @staticmethod
+    def _has_flag(env: dict[str, str]) -> bool:
+        for key, value in env.items():
+            if key.upper() == "ACTIONS_ALLOW_UNSECURE_COMMANDS" and value.lower() == "true":
+                return True
+        return False
+
+    def _finding(self, source_file: str) -> Finding:
+        return Finding(
+            rule_id=self.id,
+            severity=self.severity,
+            message=(
+                "ACTIONS_ALLOW_UNSECURE_COMMANDS=true reabilita comandos de workflow "
+                "deprecados (CVE-2020-15228). Isso permite injeção de variáveis de ambiente "
+                "via '::set-env::' por qualquer step que imprima dados controlados pelo usuário. "
+                "Remova esta flag e use $GITHUB_ENV com dados sanitizados."
+            ),
+            file_path=source_file,
+        )

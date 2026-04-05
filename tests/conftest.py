@@ -494,3 +494,140 @@ def repo_com_workflows_vulneraveis(repo_root):
     (wf / "curl.yml").write_text(WORKFLOW_CURL_PIPE_BASH)
     (wf / "interpolacao.yml").write_text(WORKFLOW_INTERPOLACAO_TITULO_PR)
     return repo_root
+
+
+# ===========================================================================
+# AA006 — Injeção via GITHUB_ENV / GITHUB_PATH
+# ===========================================================================
+
+WORKFLOW_GITHUB_ENV_INJECAO_TITULO_PR = """\
+name: GITHUB_ENV injection via PR title
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "TITLE=${{ github.event.pull_request.title }}" >> $GITHUB_ENV
+"""
+
+WORKFLOW_GITHUB_ENV_INJECAO_HEAD_REF = """\
+name: GITHUB_ENV injection via head_ref
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "BRANCH=${{ github.head_ref }}" >> $GITHUB_ENV
+"""
+
+WORKFLOW_GITHUB_PATH_INJECAO = """\
+name: GITHUB_PATH injection via head_ref
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "${{ github.head_ref }}" >> $GITHUB_PATH
+"""
+
+WORKFLOW_GITHUB_ENV_INJECAO_ISSUE = """\
+name: GITHUB_ENV injection via issue title
+on:
+  issues:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "ISSUE=${{ github.event.issue.title }}" >> $GITHUB_ENV
+"""
+
+WORKFLOW_GITHUB_ENV_VALOR_CONFIAVEL = """\
+name: GITHUB_ENV com valor confiavel
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "SHA=${{ github.sha }}" >> $GITHUB_ENV
+"""
+
+WORKFLOW_GITHUB_ENV_VALOR_ESTATICO = """\
+name: GITHUB_ENV com valor estatico
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "VERSION=1.0.0" >> $GITHUB_ENV
+"""
+
+# ===========================================================================
+# AA007 — ACTIONS_ALLOW_UNSECURE_COMMANDS
+# ===========================================================================
+
+WORKFLOW_UNSECURE_COMMANDS_NO_JOB_ENV = """\
+name: ACTIONS_ALLOW_UNSECURE_COMMANDS no env do job
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ACTIONS_ALLOW_UNSECURE_COMMANDS: "true"
+    steps:
+      - run: echo "hello"
+"""
+
+WORKFLOW_UNSECURE_COMMANDS_NO_STEP_ENV = """\
+name: ACTIONS_ALLOW_UNSECURE_COMMANDS no env do step
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "hello"
+        env:
+          ACTIONS_ALLOW_UNSECURE_COMMANDS: "true"
+"""
+
+WORKFLOW_UNSECURE_COMMANDS_NO_WORKFLOW_ENV = """\
+name: ACTIONS_ALLOW_UNSECURE_COMMANDS no env do workflow
+on: push
+env:
+  ACTIONS_ALLOW_UNSECURE_COMMANDS: "true"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "hello"
+"""
+
+WORKFLOW_UNSECURE_COMMANDS_FALSE = """\
+name: ACTIONS_ALLOW_UNSECURE_COMMANDS false
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ACTIONS_ALLOW_UNSECURE_COMMANDS: "false"
+    steps:
+      - run: echo "hello"
+"""
+
+WORKFLOW_SEM_UNSECURE_COMMANDS = """\
+name: Workflow sem ACTIONS_ALLOW_UNSECURE_COMMANDS
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "hello"
+"""

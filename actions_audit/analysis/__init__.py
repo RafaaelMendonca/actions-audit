@@ -9,7 +9,12 @@ from actions_audit.models import Finding
 from actions_audit.parser import parse_workflow
 from actions_audit.rules.actions import UnpinnedActionRule
 from actions_audit.rules.permissions import ExcessivePermissionsRule
-from actions_audit.rules.shell import CurlPipeBashRule, UnsafeInterpolationRule
+from actions_audit.rules.shell import (
+    ActionsAllowUnsecureCommandsRule,
+    CurlPipeBashRule,
+    GithubEnvInjectionRule,
+    UnsafeInterpolationRule,
+)
 from actions_audit.rules.triggers import PullRequestTargetMisuseRule
 from actions_audit.scoring import ScoringResult, score_findings
 from actions_audit.trust import annotate_trust
@@ -20,6 +25,8 @@ _RULES = [
     UnpinnedActionRule(),
     CurlPipeBashRule(),
     UnsafeInterpolationRule(),
+    GithubEnvInjectionRule(),
+    ActionsAllowUnsecureCommandsRule(),
 ]
 
 
