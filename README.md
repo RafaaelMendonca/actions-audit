@@ -1,8 +1,10 @@
 # ActionAudit
 
-Ferramenta de análise estática determinística para segurança de CI/CD no GitHub Actions.
+> **Nota:** Este projeto é um experimento prático usando o [Claude Code](https://claude.ai/code) — a CLI oficial da Anthropic — para explorar e conhecer as capacidades da ferramenta. Todo o código foi desenvolvido em sessões de pair programming com o Claude Code: desde a arquitetura inicial, implementação em TDD, expansão de regras de segurança até a geração desta documentação. O objetivo é avaliar o potencial do Claude Code em projetos de engenharia de software reais.
 
-> **Fase inicial (MVP)** — O ActionAudit cobre os vetores de ataque mais críticos e conhecidos em GitHub Actions. Mais regras e funcionalidades estão planejadas para versões futuras.
+---
+
+Ferramenta de análise estática determinística para segurança de CI/CD no GitHub Actions.
 
 ---
 
@@ -24,19 +26,48 @@ A análise é **100% determinística e offline** — mesma entrada sempre produz
 
 ---
 
-## Riscos de segurança detectados (MVP)
+## Riscos de segurança detectados
 
-O ActionAudit atualmente detecta 5 classes de vulnerabilidade em configurações de GitHub Actions:
+O ActionAudit detecta 19 classes de vulnerabilidade em configurações de GitHub Actions, cobrindo as principais categorias do [OWASP CICD Security Top 10](https://owasp.org/www-project-top-10-ci-cd-security-risks/):
+
+### CRITICAL
 
 | Código | Nome | Descrição |
 |--------|------|-----------|
-| **AA001** | `PullRequestTargetMisuse` | `pull_request_target` combinado com checkout de código de forks — permite que contribuidores externos executem código com acesso total aos segredos do repositório |
-| **AA002** | `ExcessivePermissions` | Permissões `write` desnecessárias declaradas no workflow ou job — ampliam o impacto de um comprometimento |
-| **AA003** | `UnpinnedAction` | Actions referenciadas por tag mutável (ex: `@v4`) ou branch (ex: `@main`) em vez de SHA fixo — vetor de ataque de supply chain |
-| **AA004** | `CurlPipeBash` | Download e execução de scripts da internet em uma única linha sem verificação de integridade |
-| **AA005** | `UnsafeInterpolation` | Inserção de dados controlados por usuários externos (ex: título de PR) diretamente em comandos shell — permite injeção de comandos |
+| **AA005** | `UnsafeInterpolation` | Dados controlados por usuários externos (ex: título de PR) interpolados diretamente em comandos shell — permite injeção de comandos |
+| **AA006** | `GithubEnvInjection` | Dados não-confiáveis escritos em `$GITHUB_ENV` ou `$GITHUB_PATH` — injeta variáveis de ambiente em todos os steps subsequentes |
+| **AA007** | `ActionsAllowUnsecureCommands` | `ACTIONS_ALLOW_UNSECURE_COMMANDS=true` reabilita comandos deprecados (CVE-2020-15228) — permite injeção via stdout |
 
-> **Mais regras virão.** O roadmap inclui análise de fluxo de dados (taint analysis), detecção de segredos expostos, análise de dependências transitivas e integração com o GitHub Security (formato SARIF). Veja a seção [Roadmap](#roadmap) para o planejamento completo.
+### HIGH
+
+| Código | Nome | Descrição |
+|--------|------|-----------|
+| **AA001** | `PullRequestTargetMisuse` | `pull_request_target` + checkout de código de fork — executa código externo com token privilegiado |
+| **AA003** | `UnpinnedAction` | Actions referenciadas por tag mutável (ex: `@v4`) ou branch — vetor de ataque de supply chain |
+| **AA004** | `CurlPipeBash` | Download e execução de scripts da internet em uma única linha sem verificação de integridade |
+| **AA008** | `CheckoutPersistCredentials` | `actions/checkout` sem `persist-credentials: false` — token GITHUB_TOKEN fica armazenado em disco |
+| **AA009** | `WorkflowRunArtifactPoisoning` | `workflow_run` + download de artifact + execução de script — artifact pode ser envenenado por fork |
+| **AA010** | `SecretsInRun` | `${{ secrets.X }}` interpolado diretamente em `run:` — expõe o valor em logs e listas de processos |
+
+### MEDIUM
+
+| Código | Nome | Descrição |
+|--------|------|-----------|
+| **AA002** | `ExcessivePermissions` | Permissões `write` desnecessárias no workflow ou job — ampliam o impacto de um comprometimento |
+| **AA011** | `HardcodedContainerCredentials` | Credenciais plaintext em `container:` ou `services:` — expostas no repositório e logs |
+| **AA012** | `WorkflowRunMissingForkCheck` | `workflow_run` sem verificação de fork — executa código privilegiado em resposta a runs de forks |
+| **AA013** | `SecretsBulkExposure` | `toJson(secrets)` em variável de ambiente — vaza todos os secrets de uma vez |
+| **AA014** | `SecretsInherit` | `secrets: inherit` em workflow reutilizável — passa todos os secrets ao workflow chamado |
+| **AA015** | `MissingPermissionsDeclaration` | Ausência de `permissions:` — herda silenciosamente permissões padrão da organização |
+| **AA016** | `SelfHostedRunner` | Runner `self-hosted` — persistente e acessível a código de PRs de forks |
+
+### LOW
+
+| Código | Nome | Descrição |
+|--------|------|-----------|
+| **AA017** | `CachePoisoning` | `actions/cache` em workflow de `release`/`push` — cache pode ter sido envenenado por fork anterior |
+| **AA018** | `UnsoundContainsFilter` | `contains()` para filtrar `github.ref` ou `github.actor` — bypassável via substring matching |
+| **AA019** | `SpoofableActorCondition` | `github.actor` como gate de segurança — falsificável em `pull_request_target` e `workflow_run` |
 
 ---
 
@@ -183,6 +214,9 @@ audit scan ./meu-projeto --format json
 
 # Saída em JSON para arquivo
 audit scan ./meu-projeto --format json > resultado.json
+
+# Saída em SARIF 2.1.0 (compatível com GitHub Code Scanning)
+audit scan ./meu-projeto --format sarif > resultado.sarif
 ```
 
 ### Códigos de saída
@@ -283,19 +317,19 @@ Problemas **HIGH** ou **CRITICAL** fazem o `audit scan` retornar código de saí
 - O repositório deve estar **clonado localmente** — não acessa a API do GitHub
 - A análise é **estática** — não executa os workflows nem verifica segredos reais
 - Não detecta vulnerabilidades em código de aplicação (JavaScript, Python, etc.)
-- Cobre apenas os 5 vetores de ataque listados acima — uma revisão manual de segurança ainda é recomendada para ambientes críticos
+- Cobre 19 vetores de ataque (AA001–AA019) — uma revisão manual de segurança ainda é recomendada para ambientes críticos
 
 ---
 
 ## Roadmap
 
-### MVP (atual) ✅
+### Versão atual ✅
 
 - CLI `audit run`, `audit scan` e `audit explain`
 - Loader, Parser, Intermediate Representation (IR)
 - Trust Model (anotação de níveis de confiança)
-- Regras AA001–AA005
-- Saída CLI e JSON
+- Regras AA001–AA019 (19 detectores de vulnerabilidade)
+- Saída CLI, JSON e **SARIF 2.1.0** (compatível com GitHub Code Scanning)
 - Risk Scoring com deduplicação
 
 ### Próximas versões 🔲
@@ -303,8 +337,7 @@ Problemas **HIGH** ou **CRITICAL** fazem o `audit scan` retornar código de saí
 | Funcionalidade | Descrição |
 |----------------|-----------|
 | Taint Analysis | Análise de fluxo de dados para rastrear caminhos onde dados não confiáveis alcançam execução privilegiada — reduz falsos positivos |
-| Saída SARIF | Integração com a aba Security do GitHub (GitHub Advanced Security) |
-| Mais regras de segurança | Novos vetores de ataque à medida que o ecossistema evolui |
+| `audit explain` para AA006–AA019 | Textos explicativos para as novas regras no comando explain |
 | Persistência de execuções | Histórico de auditorias em SQLite, com migração para Postgres para uso em times |
 | API HTTP | Exposição como serviço via FastAPI para integração com outras ferramentas |
 | Integração GitHub API | Análise de repositórios sem necessidade de clone local |
@@ -364,4 +397,4 @@ Não. Ele aponta os problemas e explica como corrigi-los. A correção é manual
 O ActionAudit monta o caminho `.github/workflows/` internamente a partir do root. Passar uma subpasta resultará em "0 findings" sem erro, pois a ferramenta não encontrará os workflows.
 
 **E se meu workflow tiver um problema que o ActionAudit não detecta?**
-O ActionAudit está em fase inicial e cobre os vetores mais críticos e conhecidos. Mais regras serão adicionadas nas próximas versões. Para ambientes de alta criticidade, uma revisão manual de segurança ainda é recomendada.
+O ActionAudit cobre 19 vetores de ataque baseados no OWASP CICD Top 10, zizmor e GitHub Security Lab. Para ambientes de alta criticidade, uma revisão manual de segurança ainda é recomendada.
