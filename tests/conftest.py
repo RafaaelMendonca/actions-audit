@@ -631,3 +631,106 @@ jobs:
     steps:
       - run: echo "hello"
 """
+
+# ===========================================================================
+# AA010 — Secrets interpolados diretamente em run:
+# ===========================================================================
+
+WORKFLOW_SECRET_DIRETO_EM_RUN = """\
+name: Secret direto em run
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" https://api.example.com
+"""
+
+WORKFLOW_SECRET_EM_ARGUMENTO_DE_COMANDO = """\
+name: Secret em argumento de comando
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          ./deploy.sh --token=${{ secrets.DEPLOY_KEY }}
+"""
+
+WORKFLOW_SECRET_VIA_ENV_SEGURO = """\
+name: Secret via env seguro
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -H "Authorization: Bearer $API_TOKEN" https://api.example.com
+        env:
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+"""
+
+WORKFLOW_SECRET_EM_WITH_DE_ACTION = """\
+name: Secret em with de action
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: some/action@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+"""
+
+# ===========================================================================
+# AA013 — Exposição massiva de secrets via toJson ou context completo
+# ===========================================================================
+
+WORKFLOW_TOJSON_SECRETS_EM_ENV_JOB = """\
+name: toJson secrets em env do job
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ALL_SECRETS: ${{ toJson(secrets) }}
+    steps:
+      - run: echo "running"
+"""
+
+WORKFLOW_TOJSON_SECRETS_EM_ENV_STEP = """\
+name: toJson secrets em env do step
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "running"
+        env:
+          DUMP: ${{ toJson(secrets) }}
+"""
+
+WORKFLOW_TOJSON_SECRETS_EM_ENV_WORKFLOW = """\
+name: toJson secrets em env do workflow
+on: push
+env:
+  ALL_SECRETS: ${{ toJson(secrets) }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "running"
+"""
+
+WORKFLOW_SECRET_ESPECIFICO_EM_ENV_SEGURO = """\
+name: Secret especifico em env seguro
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "running"
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+"""

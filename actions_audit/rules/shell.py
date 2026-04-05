@@ -169,3 +169,88 @@ class ActionsAllowUnsecureCommandsRule:
             ),
             file_path=source_file,
         )
+
+
+# ---------------------------------------------------------------------------
+# AA010 — SecretsInRun
+# ---------------------------------------------------------------------------
+
+_SECRETS_IN_RUN_RE = re.compile(
+    r"\$\{\{\s*secrets\.[^}]+\}\}",
+    re.IGNORECASE,
+)
+
+
+class SecretsInRunRule:
+    id = "AA010"
+    severity = Severity.HIGH
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        findings: list[Finding] = []
+
+        for job in ir.jobs:
+            for step in job.steps:
+                if step.type != "run":
+                    continue
+                if _SECRETS_IN_RUN_RE.search(step.content):
+                    findings.append(Finding(
+                        rule_id=self.id,
+                        severity=self.severity,
+                        message=(
+                            "Secret interpolado diretamente em comando shell. "
+                            "Isso expõe o valor em logs, listas de processos e mensagens de erro. "
+                            "Passe o secret via variável de ambiente (env:) e use $VAR_NAME no script."
+                        ),
+                        file_path=ir.source_file,
+                    ))
+
+        return findings
+
+
+# ---------------------------------------------------------------------------
+# AA013 — SecretsBulkExposure
+# ---------------------------------------------------------------------------
+
+_TOJSON_SECRETS_RE = re.compile(
+    r"\$\{\{\s*toJson\s*\(\s*secrets\s*\)\s*\}\}|\$\{\{\s*secrets\s*\}\}",
+    re.IGNORECASE,
+)
+
+
+class SecretsBulkExposureRule:
+    id = "AA013"
+    severity = Severity.MEDIUM
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        findings: list[Finding] = []
+
+        # Nível do workflow
+        if self._scan_env(ir.env):
+            findings.append(self._finding(ir.source_file))
+            return findings
+
+        for job in ir.jobs:
+            if self._scan_env(job.env):
+                findings.append(self._finding(ir.source_file))
+                continue
+            for step in job.steps:
+                if self._scan_env(step.env):
+                    findings.append(self._finding(ir.source_file))
+
+        return findings
+
+    @staticmethod
+    def _scan_env(env: dict[str, str]) -> bool:
+        return any(_TOJSON_SECRETS_RE.search(v) for v in env.values())
+
+    def _finding(self, source_file: str) -> Finding:
+        return Finding(
+            rule_id=self.id,
+            severity=self.severity,
+            message=(
+                "toJson(secrets) ou secrets completo exposto em variável de ambiente. "
+                "Isso vaza todos os secrets do repositório de uma vez. "
+                "Acesse apenas o secret específico necessário: ${{ secrets.NOME_DO_SECRET }}."
+            ),
+            file_path=source_file,
+        )

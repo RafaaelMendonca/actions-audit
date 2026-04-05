@@ -13,6 +13,8 @@ from actions_audit.rules.shell import (
     ActionsAllowUnsecureCommandsRule,
     CurlPipeBashRule,
     GithubEnvInjectionRule,
+    SecretsBulkExposureRule,
+    SecretsInRunRule,
     UnsafeInterpolationRule,
 )
 from actions_audit.rules.triggers import PullRequestTargetMisuseRule
@@ -27,6 +29,8 @@ _RULES = [
     UnsafeInterpolationRule(),
     GithubEnvInjectionRule(),
     ActionsAllowUnsecureCommandsRule(),
+    SecretsInRunRule(),
+    SecretsBulkExposureRule(),
 ]
 
 
