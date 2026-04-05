@@ -839,3 +839,172 @@ jobs:
       - run: npm ci
       - run: npm publish
 """
+
+# ===========================================================================
+# AA009 — workflow_run com artifact poisoning
+# ===========================================================================
+
+WORKFLOW_WORKFLOW_RUN_COM_ARTIFACT_E_RUN = """\
+name: workflow_run com artifact e execucao
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9bc31d5cae31bce3e29ff5974f8a20e8f46c7e09
+        with:
+          name: build-artifact
+      - run: |
+          unzip artifact.zip
+          ./process.sh
+"""
+
+WORKFLOW_WORKFLOW_RUN_SEM_RUN_STEP = """\
+name: workflow_run sem run step
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9bc31d5cae31bce3e29ff5974f8a20e8f46c7e09
+        with:
+          name: build-artifact
+"""
+
+WORKFLOW_PUSH_COM_ARTIFACT_E_RUN = """\
+name: push com artifact e run
+on: push
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9bc31d5cae31bce3e29ff5974f8a20e8f46c7e09
+        with:
+          name: build-artifact
+      - run: |
+          ./process.sh
+"""
+
+# ===========================================================================
+# AA012 — workflow_run sem verificacao de fork
+# ===========================================================================
+
+WORKFLOW_WORKFLOW_RUN_SEM_CONDICAO_FORK = """\
+name: workflow_run sem verificacao de fork
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh
+"""
+
+WORKFLOW_WORKFLOW_RUN_COM_CONDICAO_FORK_EM_JOB = """\
+name: workflow_run com verificacao de fork no job
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.head_repository.fork == false
+    steps:
+      - run: ./deploy.sh
+"""
+
+WORKFLOW_WORKFLOW_RUN_COM_CONDICAO_FORK_EM_STEP = """\
+name: workflow_run com verificacao de fork no step
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh
+        if: github.event.workflow_run.head_repository.fork == false
+"""
+
+# ===========================================================================
+# AA018 — contains() inseguro para filtrar refs
+# ===========================================================================
+
+WORKFLOW_CONTAINS_REF_BYPASSAVEL_EM_JOB = """\
+name: contains inseguro em if de job
+on: push
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: contains(github.ref, 'refs/tags')
+    steps:
+      - run: echo "releasing"
+"""
+
+WORKFLOW_CONTAINS_REF_BYPASSAVEL_EM_STEP = """\
+name: contains inseguro em if de step
+on: push
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "releasing"
+        if: contains(github.ref, 'refs/heads/main')
+"""
+
+WORKFLOW_SEM_CONTAINS_CONDITION = """\
+name: sem contains
+on: push
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - run: echo "releasing"
+"""
+
+# ===========================================================================
+# AA019 — github.actor como gate de seguranca
+# ===========================================================================
+
+WORKFLOW_ACTOR_COMO_CONDICAO_EM_JOB = """\
+name: github.actor como gate em job
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.actor == 'release-bot'
+    steps:
+      - run: ./deploy.sh
+"""
+
+WORKFLOW_ACTOR_COMO_CONDICAO_EM_STEP = """\
+name: github.actor como gate em step
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh
+        if: github.actor == 'trusted-bot'
+"""
+
+WORKFLOW_SEM_ACTOR_COMO_GATE = """\
+name: sem actor como gate
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "building"
+"""

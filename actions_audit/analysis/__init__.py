@@ -21,7 +21,13 @@ from actions_audit.rules.shell import (
     SecretsInRunRule,
     UnsafeInterpolationRule,
 )
-from actions_audit.rules.triggers import PullRequestTargetMisuseRule
+from actions_audit.rules.triggers import (
+    PullRequestTargetMisuseRule,
+    SpoofableActorConditionRule,
+    UnsoundContainsFilterRule,
+    WorkflowRunArtifactPoisoningRule,
+    WorkflowRunMissingForkCheckRule,
+)
 from actions_audit.scoring import ScoringResult, score_findings
 from actions_audit.trust import annotate_trust
 
@@ -37,6 +43,10 @@ _RULES = [
     SecretsBulkExposureRule(),
     CheckoutPersistCredentialsRule(),
     CachePoisoningRule(),
+    WorkflowRunArtifactPoisoningRule(),
+    WorkflowRunMissingForkCheckRule(),
+    UnsoundContainsFilterRule(),
+    SpoofableActorConditionRule(),
 ]
 
 
