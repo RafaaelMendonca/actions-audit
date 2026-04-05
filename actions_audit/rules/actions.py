@@ -63,3 +63,81 @@ class UnpinnedActionRule:
                     ))
 
         return findings
+
+
+# ---------------------------------------------------------------------------
+# AA008 — CheckoutPersistCredentials
+# ---------------------------------------------------------------------------
+
+
+class CheckoutPersistCredentialsRule:
+    id = "AA008"
+    severity = Severity.HIGH
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        findings: list[Finding] = []
+
+        for job in ir.jobs:
+            for step in job.steps:
+                if step.type != "action":
+                    continue
+                uses = step.content
+                # Detecta qualquer variante de actions/checkout (com ou sem ref)
+                action_name = uses.split("@")[0] if "@" in uses else uses
+                if action_name != "actions/checkout":
+                    continue
+                # persist-credentials padrão é true; só é seguro se explicitamente false
+                if step.with_inputs.get("persist-credentials", "true").lower() != "false":
+                    findings.append(Finding(
+                        rule_id=self.id,
+                        severity=self.severity,
+                        message=(
+                            "actions/checkout sem 'persist-credentials: false'. "
+                            "Por padrão, o token GITHUB_TOKEN é armazenado em disco e "
+                            "pode ser lido por código malicioso em steps subsequentes. "
+                            "Adicione 'with: persist-credentials: false' quando o token "
+                            "não for necessário após o checkout."
+                        ),
+                        file_path=ir.source_file,
+                    ))
+
+        return findings
+
+
+# ---------------------------------------------------------------------------
+# AA017 — CachePoisoning
+# ---------------------------------------------------------------------------
+
+_POISONABLE_TRIGGERS = frozenset({"release", "push"})
+_CACHE_ACTION_PREFIX = "actions/cache"
+
+
+class CachePoisoningRule:
+    id = "AA017"
+    severity = Severity.LOW
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        trigger_events = {t.event for t in ir.triggers}
+        if not trigger_events & _POISONABLE_TRIGGERS:
+            return []
+
+        for job in ir.jobs:
+            for step in job.steps:
+                if step.type != "action":
+                    continue
+                action_name = step.content.split("@")[0] if "@" in step.content else step.content
+                if action_name == _CACHE_ACTION_PREFIX:
+                    return [Finding(
+                        rule_id=self.id,
+                        severity=self.severity,
+                        message=(
+                            "Cache restaurado em workflow de release ou push. "
+                            "Um cache envenenado por PR de fork em execução anterior "
+                            "pode introduzir código malicioso na build de produção. "
+                            "Considere desabilitar o cache em workflows privilegiados "
+                            "ou usar restore-keys restritos."
+                        ),
+                        file_path=ir.source_file,
+                    )]
+
+        return []

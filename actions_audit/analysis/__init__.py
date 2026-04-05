@@ -7,7 +7,11 @@ from actions_audit.ir import build_ir
 from actions_audit.loader import load_workflows
 from actions_audit.models import Finding
 from actions_audit.parser import parse_workflow
-from actions_audit.rules.actions import UnpinnedActionRule
+from actions_audit.rules.actions import (
+    CachePoisoningRule,
+    CheckoutPersistCredentialsRule,
+    UnpinnedActionRule,
+)
 from actions_audit.rules.permissions import ExcessivePermissionsRule
 from actions_audit.rules.shell import (
     ActionsAllowUnsecureCommandsRule,
@@ -31,6 +35,8 @@ _RULES = [
     ActionsAllowUnsecureCommandsRule(),
     SecretsInRunRule(),
     SecretsBulkExposureRule(),
+    CheckoutPersistCredentialsRule(),
+    CachePoisoningRule(),
 ]
 
 

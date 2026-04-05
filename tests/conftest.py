@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
       - run: echo "tudo certo"
 """
 
@@ -733,4 +735,107 @@ jobs:
       - run: echo "running"
         env:
           API_KEY: ${{ secrets.API_KEY }}
+"""
+
+# ===========================================================================
+# AA008 — actions/checkout sem persist-credentials: false
+# ===========================================================================
+
+WORKFLOW_CHECKOUT_SEM_PERSIST_CREDENTIALS = """\
+name: Checkout sem persist-credentials
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+"""
+
+WORKFLOW_CHECKOUT_COM_PERSIST_CREDENTIALS_FALSE = """\
+name: Checkout seguro com persist-credentials false
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+"""
+
+WORKFLOW_CHECKOUT_COM_PERSIST_CREDENTIALS_TRUE = """\
+name: Checkout com persist-credentials true explicito
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "true"
+"""
+
+# ===========================================================================
+# AA017 — Cache poisoning em workflows de release/push
+# ===========================================================================
+
+WORKFLOW_CACHE_EM_RELEASE_WORKFLOW = """\
+name: Cache em workflow de release
+on:
+  release:
+    types: [published]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@704facf57e6136b1bc63b828d79edcd491f0ee84
+        with:
+          path: ~/.npm
+          key: node-modules
+      - run: npm ci
+      - run: npm publish
+"""
+
+WORKFLOW_CACHE_EM_PUSH_WORKFLOW = """\
+name: Cache em workflow de push
+on:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@704facf57e6136b1bc63b828d79edcd491f0ee84
+        with:
+          path: ~/.npm
+          key: node-modules
+      - run: npm ci
+"""
+
+WORKFLOW_CACHE_EM_PR_WORKFLOW = """\
+name: Cache em workflow de PR
+on:
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@704facf57e6136b1bc63b828d79edcd491f0ee84
+        with:
+          path: ~/.npm
+          key: node-modules
+      - run: npm ci
+"""
+
+WORKFLOW_SEM_CACHE_EM_RELEASE = """\
+name: Release sem cache
+on:
+  release:
+    types: [published]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm ci
+      - run: npm publish
 """
