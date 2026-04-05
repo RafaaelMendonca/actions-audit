@@ -135,14 +135,12 @@ class TestJSONReporter:
 
 
 class TestSARIFReporter:
-    @pytest.mark.skip(reason="SARIF planejado para fase futura")
     def test_sarif_retorna_estrutura_valida(self):
         resultado = _resultado_com_findings(_finding())
         saida = json.loads(SARIFReporter().render(resultado))
         assert saida.get("version") == "2.1.0"
         assert "runs" in saida
 
-    @pytest.mark.skip(reason="SARIF planejado para fase futura")
     def test_sarif_contem_resultados(self):
         resultado = _resultado_com_findings(_finding())
         saida = json.loads(SARIFReporter().render(resultado))

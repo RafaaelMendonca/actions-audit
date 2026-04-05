@@ -43,4 +43,53 @@ class JSONReporter:
 
 class SARIFReporter:
     def render(self, result: ScoringResult) -> str:
-        raise NotImplementedError("SARIF planejado para fase futura")
+        sarif_results = []
+        for f in result.findings:
+            sarif_result: dict = {
+                "ruleId": f.rule_id,
+                "level": _severity_to_sarif_level(f.severity),
+                "message": {"text": f.message},
+                "locations": [
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": f.file_path},
+                            **(
+                                {"region": {"startLine": f.line_number}}
+                                if f.line_number is not None
+                                else {}
+                            ),
+                        }
+                    }
+                ],
+            }
+            sarif_results.append(sarif_result)
+
+        payload = {
+            "version": "2.1.0",
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "runs": [
+                {
+                    "tool": {
+                        "driver": {
+                            "name": "ActionAudit",
+                            "informationUri": "https://github.com/actionaudit/actionaudit",
+                        }
+                    },
+                    "results": sarif_results,
+                }
+            ],
+        }
+        return json.dumps(payload, indent=2)
+
+
+def _severity_to_sarif_level(severity: object) -> str:
+    from actions_audit.models import Severity
+
+    mapping = {
+        Severity.CRITICAL: "error",
+        Severity.HIGH: "error",
+        Severity.MEDIUM: "warning",
+        Severity.LOW: "note",
+        Severity.INFO: "none",
+    }
+    return mapping.get(severity, "warning")  # type: ignore[arg-type]
