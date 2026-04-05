@@ -35,6 +35,11 @@ class JobNode:
     permissions: dict[str, str] = field(default_factory=dict)
     env: dict[str, str] = field(default_factory=dict)
     needs: list[str] = field(default_factory=list)
+    runs_on: str = ""
+    secrets_inherit: bool = False
+    container_credentials: dict[str, str] = field(default_factory=dict)
+    services_credentials: list[dict[str, str]] = field(default_factory=list)
+    if_condition: str | None = None
 
 
 @dataclass
@@ -55,6 +60,8 @@ class WorkflowIR:
     triggers: list[TriggerNode] = field(default_factory=list)
     jobs: list[JobNode] = field(default_factory=list)
     permissions: dict[str, str] = field(default_factory=dict)
+    permissions_declared: bool = False
+    env: dict[str, str] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -85,6 +92,11 @@ def _job_to_node(job: Job) -> JobNode:
         permissions=job.permissions,
         env=job.env,
         needs=job.needs,
+        runs_on=job.runs_on,
+        secrets_inherit=job.secrets_inherit,
+        container_credentials=job.container_credentials,
+        services_credentials=job.services_credentials,
+        if_condition=job.if_condition,
     )
 
 
@@ -103,4 +115,6 @@ def build_ir(workflow: Workflow, source_file: str = "") -> WorkflowIR:
         triggers=[TriggerNode(event=event) for event in workflow.triggers],
         jobs=[_job_to_node(job) for job in workflow.jobs],
         permissions=workflow.permissions,
+        permissions_declared=workflow.permissions_declared,
+        env=workflow.env,
     )

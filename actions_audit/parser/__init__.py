@@ -43,6 +43,10 @@ class Job:
     permissions: dict[str, str] = field(default_factory=dict)
     env: dict[str, str] = field(default_factory=dict)
     needs: list[str] = field(default_factory=list)
+    secrets_inherit: bool = False
+    container_credentials: dict[str, str] = field(default_factory=dict)
+    services_credentials: list[dict[str, str]] = field(default_factory=list)
+    if_condition: str | None = None
 
 
 @dataclass
@@ -50,6 +54,7 @@ class Workflow:
     name: str | None = None
     triggers: list[str] = field(default_factory=list)
     permissions: dict[str, str] = field(default_factory=dict)
+    permissions_declared: bool = False
     jobs: list[Job] = field(default_factory=list)
     env: dict[str, str] = field(default_factory=dict)
 
@@ -143,20 +148,55 @@ def _parse_jobs(raw: object) -> list[Job]:
         else:
             needs = []
 
+        # runs-on pode ser string ou lista
+        raw_runs_on = job_data.get("runs-on", "")
+        if isinstance(raw_runs_on, list):
+            runs_on = " ".join(str(r) for r in raw_runs_on)
+        else:
+            runs_on = str(raw_runs_on)
+
         steps: list[Step] = []
         for step_data in job_data.get("steps") or []:
             step = _parse_step(step_data)
             if step is not None:
                 steps.append(step)
 
+        # secrets: inherit
+        secrets_inherit = job_data.get("secrets") == "inherit"
+
+        # container credentials
+        container_credentials: dict[str, str] = {}
+        raw_container = job_data.get("container")
+        if isinstance(raw_container, dict):
+            creds = raw_container.get("credentials")
+            if isinstance(creds, dict):
+                container_credentials = _parse_env(creds)
+
+        # services credentials
+        services_credentials: list[dict[str, str]] = []
+        raw_services = job_data.get("services")
+        if isinstance(raw_services, dict):
+            for svc_data in raw_services.values():
+                if isinstance(svc_data, dict):
+                    creds = svc_data.get("credentials")
+                    if isinstance(creds, dict):
+                        services_credentials.append(_parse_env(creds))
+
+        # if condition no nível do job
+        job_if = str(job_data["if"]) if job_data.get("if") is not None else None
+
         jobs.append(
             Job(
                 id=str(job_id),
-                runs_on=str(job_data.get("runs-on", "")),
+                runs_on=runs_on,
                 steps=steps,
                 permissions=_parse_permissions(job_data.get("permissions", {})),
                 env=_parse_env(job_data.get("env")),
                 needs=needs,
+                secrets_inherit=secrets_inherit,
+                container_credentials=container_credentials,
+                services_credentials=services_credentials,
+                if_condition=job_if,
             )
         )
 
@@ -186,6 +226,7 @@ def parse_workflow(content: str) -> Workflow:
         name=data.get("name") or None,
         triggers=_parse_triggers(data.get("on")),
         permissions=_parse_permissions(data.get("permissions", {})),
+        permissions_declared=data.get("permissions") is not None,
         jobs=_parse_jobs(data.get("jobs")),
         env=_parse_env(data.get("env")),
     )
