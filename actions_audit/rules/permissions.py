@@ -64,3 +64,29 @@ class ExcessivePermissionsRule:
             )
 
         return None
+
+
+# ---------------------------------------------------------------------------
+# AA015 — MissingPermissionsDeclaration
+# ---------------------------------------------------------------------------
+
+
+class MissingPermissionsDeclarationRule:
+    id = "AA015"
+    severity = Severity.MEDIUM
+
+    def evaluate(self, ir: WorkflowIR) -> list[Finding]:
+        if not ir.permissions_declared:
+            return [Finding(
+                rule_id=self.id,
+                severity=self.severity,
+                message=(
+                    "Workflow sem declaração explícita de 'permissions:'. "
+                    "Isso herda silenciosamente as permissões padrão da organização, "
+                    "que podem incluir write em contents, packages ou deployments. "
+                    "Declare 'permissions: {}' no nível do workflow e adicione apenas "
+                    "as permissões mínimas necessárias por job."
+                ),
+                file_path=ir.source_file,
+            )]
+        return []

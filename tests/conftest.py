@@ -1008,3 +1008,73 @@ jobs:
     steps:
       - run: echo "building"
 """
+
+# ===========================================================================
+# AA015 — Ausencia de declaracao de permissions
+# ===========================================================================
+
+WORKFLOW_SEM_DECLARACAO_DE_PERMISSOES = """\
+name: Workflow sem permissions declaradas
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "building"
+"""
+
+# ===========================================================================
+# AA016 — Self-hosted runner
+# ===========================================================================
+
+WORKFLOW_RUNNER_SELF_HOSTED_SIMPLES = """\
+name: Runner self-hosted simples
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: self-hosted
+    steps:
+      - run: echo "building"
+"""
+
+WORKFLOW_RUNNER_SELF_HOSTED_COM_LABELS = """\
+name: Runner self-hosted com labels
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64]
+    steps:
+      - run: make build
+"""
+
+WORKFLOW_RUNNER_UBUNTU_LATEST = """\
+name: Runner ubuntu latest
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "building"
+"""
+
+WORKFLOW_MULTIPLOS_JOBS_MISTO_RUNNERS = """\
+name: Multiplos jobs com runners mistos
+on: push
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: self-hosted
+    steps:
+      - run: make build
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make test
+"""

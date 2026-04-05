@@ -12,7 +12,8 @@ from actions_audit.rules.actions import (
     CheckoutPersistCredentialsRule,
     UnpinnedActionRule,
 )
-from actions_audit.rules.permissions import ExcessivePermissionsRule
+from actions_audit.rules.permissions import ExcessivePermissionsRule, MissingPermissionsDeclarationRule
+from actions_audit.rules.runners import SelfHostedRunnerRule
 from actions_audit.rules.shell import (
     ActionsAllowUnsecureCommandsRule,
     CurlPipeBashRule,
@@ -47,6 +48,8 @@ _RULES = [
     WorkflowRunMissingForkCheckRule(),
     UnsoundContainsFilterRule(),
     SpoofableActorConditionRule(),
+    MissingPermissionsDeclarationRule(),
+    SelfHostedRunnerRule(),
 ]
 
 
